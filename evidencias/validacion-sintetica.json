@@ -1,0 +1,16 @@
+{
+  "solicitudes_de_prueba": {
+    "healthy": 24,
+    "slow": 5,
+    "error": 4
+  },
+  "trazas_error_y_lentas_recuperadas": 9,
+  "trazas_sanas_conservadas": 1,
+  "trazas_sanas_descartadas": 23,
+  "trace_id_error_ejemplo": "dd4b66a008061213a366dcb52a33e9b1",
+  "trace_id_sano_ejemplo": "4c6698868b24735d91ca8049fd265f47",
+  "metrica_series": 3,
+  "p95_segundos": 0.7699497669822919,
+  "dashboard_uid": "verification-red",
+  "loki_tempo_correlacionados": true
+}

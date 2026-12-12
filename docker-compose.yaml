@@ -1,0 +1,34 @@
+services:
+  grafana:
+    image: grafana/otel-lgtm@sha256:6e5adca86c16a083ab3b0b64a2b023e0edf2ab4aafd2135482fabc2e0e443de2
+    environment:
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports:
+      - "127.0.0.1:18300:3000"
+      - "127.0.0.1:18909:9090"
+      - "127.0.0.1:18310:3100"
+      - "127.0.0.1:18320:3200"
+    volumes:
+      - ./grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/verification.yaml:ro
+      - ./grafana/dashboard.json:/dashboards/verification.json:ro
+      - telemetry-data:/data
+  collector:
+    image: otel/opentelemetry-collector-contrib@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment:
+      UPSTREAM_OTLP_ENDPOINT: http://grafana:4318
+    volumes:
+      - ./otel-collector-local.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
+      - grafana
+  app:
+    build: .
+    environment:
+      OTEL_SERVICE_NAME: verification-demo
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+    depends_on:
+      - collector
+    ports:
+      - "127.0.0.1:18800:8000"
+volumes:
+  telemetry-data:

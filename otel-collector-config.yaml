@@ -1,0 +1,66 @@
+extensions:
+  basicauth/grafana:
+    client_auth:
+      username: '${env:GRAFANA_CLOUD_INSTANCE_ID}'
+      password: '${env:GRAFANA_CLOUD_API_TOKEN}'
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 192
+    spike_limit_mib: 48
+  attributes/minimize:
+    actions:
+      - key: request.id
+        action: delete
+      - key: user.id
+        action: delete
+      - key: url.query
+        action: delete
+  tail_sampling:
+    decision_wait: 4s
+    num_traces: 5000
+    expected_new_traces_per_sec: 100
+    policies:
+      - name: errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: slow
+        type: latency
+        latency:
+          threshold_ms: 500
+      - name: healthy-sample
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
+  batch:
+    timeout: 1s
+exporters:
+  debug:
+    verbosity: detailed
+  otlphttp/destination:
+    endpoint: "${env:GRAFANA_CLOUD_OTLP_ENDPOINT}"
+    auth:
+      authenticator: basicauth/grafana
+service:
+  extensions: [basicauth/grafana]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/minimize, tail_sampling, batch]
+      exporters: [debug, otlphttp/destination]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/minimize, batch]
+      exporters: [debug, otlphttp/destination]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/minimize, batch]
+      exporters: [debug, otlphttp/destination]

@@ -1,0 +1,7 @@
+{
+  "confirmados_productor": 3,
+  "registros_proyeccion": 2,
+  "registros_auditoria": 3,
+  "reentrega_reconocida": true,
+  "republicacion_idempotente": true
+}
