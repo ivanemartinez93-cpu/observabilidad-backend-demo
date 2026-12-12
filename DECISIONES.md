@@ -9,3 +9,21 @@ Se elimina request.id del span antes de emitirlo. Tampoco se añade como dimensi
 Se descartó un muestreo aleatorio uniforme porque habría perdido parte de los errores junto con el tráfico sano. Límite inicial del Collector de 192 MiB, con margen de picos de 48 MiB. Revisar presión de memoria, ingreso de trazas y pérdida observada al aumentar carga.
 
 Para alertar por desgaste, usar la proporción de solicitudes malas dividida por 0,01. Alertar si el burn rate supera 14,4 simultáneamente en 5 min y 1 h, con tráfico suficiente. El laboratorio incluye las consultas y una prueba de fallas controladas. Las notificaciones quedan fuera de la demo.
+
+## PromQL para evaluar el presupuesto en dos ventanas
+
+La consulta devuelve una serie cuando el desgaste supera 14,4 veces el presupuesto en las dos ventanas y ambas contienen por lo menos 20 solicitudes. Un resultado vacío también puede indicar datos ausentes o tráfico insuficiente. Configurar esos estados por separado antes de usar la regla para avisos.
+
+```promql
+(
+  ((sum(rate(probe_requests_total{outcome="bad"}[5m])) or vector(0))
+    / sum(rate(probe_requests_total[5m])) / 0.01 > 14.4)
+  and (sum(increase(probe_requests_total[5m])) >= 20)
+)
+and
+(
+  ((sum(rate(probe_requests_total{outcome="bad"}[1h])) or vector(0))
+    / sum(rate(probe_requests_total[1h])) / 0.01 > 14.4)
+  and (sum(increase(probe_requests_total[1h])) >= 20)
+)
+```
